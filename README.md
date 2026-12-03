@@ -15,7 +15,6 @@ Versão atual: **1.2.0** (03/12/2026). Histórico em [CHANGELOG.md](CHANGELOG.md
 | `db/atual/` | Fontes PL/SQL que o app usa (o que está em produção) |
 | `db/ddl/` | DDL de tabelas customizadas |
 | `db/v1.2.0/` | Scripts aplicados no banco na v1.2.0 (Estatísticas por Setor e Metas) |
-| `instalacao/` | `INSTALAR.bat` e `LEIA-ME.txt` do pacote de instalação |
 
 ## Compilar
 
@@ -28,12 +27,11 @@ Versão atual: **1.2.0** (03/12/2026). Histórico em [CHANGELOG.md](CHANGELOG.md
    MSBuild AcompanhamentoEXP\Apontamento.csproj /t:Build /p:OutDir=bin\v1.2.0\
    ```
 
-Pré-requisito na máquina de desenvolvimento e nas estações: SAP Crystal Reports
-Runtime 13.0.25 de 32 bits.
+## Usar o app
 
-## Instalar nas máquinas
+O app roda direto da pasta de saída do build: basta `AcompanhamentoEXP.exe`,
+`AcompanhamentoEXP.exe.config` e a pasta `Rel\` (relatório da Ordem de Produção).
 
-O pacote completo (app + Crystal Runtime + fonte de código de barras) fica
-anexado na Release `v1.2.0` do GitHub, porque o instalador do Crystal passa do
-limite de tamanho de arquivo do repositório. Na máquina: descompactar, rodar
-`INSTALAR.bat` como administrador e abrir pelo atalho "FB Cromo Apontamento".
+Para imprimir a Ordem de Produção, a máquina precisa de:
+- SAP Crystal Reports Runtime 13.0.25 de 32 bits;
+- fonte de código de barras C39HrP36DlTt (Code 39).

@@ -327,6 +327,9 @@
       <DependentUpon>frmRelProdutividade.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="Apontamento_TemporaryKey.pfx" />
+    <None Include="Rel\ORDEM_PRODUCAO_CCS.RPT">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="Connected Services\WebService\webService.wsdl" />
     <None Include="Connected Services\WSMEGA\webService.wsdl" />
     <None Include="packages.config" />
