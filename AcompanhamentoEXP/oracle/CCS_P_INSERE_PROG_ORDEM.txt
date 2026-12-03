@@ -1,0 +1,402 @@
+CREATE OR REPLACE PROCEDURE MEGA."CCS_P_INSERE_PROG_ORDEM" (PORG_IN_CODIGO NUMBER,
+                                                    PFIL_IN_CODIGO NUMBER,
+                                                    PORD_IN_CODIGO NUMBER
+                                                    ) IS
+
+VORD_SEQ_IN_CODIGO  NUMBER;
+VPRO_PAD_IN_CODIGO  NUMBER;
+VUNI_PAD_IN_CODIGO  NUMBER;
+VPRC_PAD_IN_CODIGO  NUMBER;
+VMAQ_PAD_IN_CODIGO  NUMBER;
+VPAR_BO_BXDEMOPERAUT VARCHAR2(1);
+
+vPRC_IN_CODIGO_OTT  INTEGER     := 2;     --PROCESSO PADRÃO DE INDUSTRIALIZAÇÃO - TOMADOR
+vTPO_ST_CODIGO      VARCHAR2(3) := 'OTT'; --TIPO DE ORDEM DE TERCEIRIZAÇÃO TOMADOR
+
+BEGIN
+
+ BEGIN
+
+  VORD_SEQ_IN_CODIGO := MEGA.PCK_MEGA.ACHAPADRAODATABELA(PFIL_IN_CODIGO,218,TRUNC(SYSDATE));
+  VPRO_PAD_IN_CODIGO := MEGA.PCK_MEGA.ACHAPADRAODATABELA(PFIL_IN_CODIGO,100,TRUNC(SYSDATE));
+  VUNI_PAD_IN_CODIGO := MEGA.PCK_MEGA.ACHAPADRAODATABELA(PFIL_IN_CODIGO,103,TRUNC(SYSDATE));
+  VPRC_PAD_IN_CODIGO := MEGA.PCK_MEGA.ACHAPADRAODATABELA(PFIL_IN_CODIGO,213,TRUNC(SYSDATE));
+  VMAQ_PAD_IN_CODIGO := MEGA.PCK_MEGA.ACHAPADRAODATABELA(PFIL_IN_CODIGO,207,TRUNC(SYSDATE));
+
+  IF PORD_IN_CODIGO > 0 THEN
+
+    BEGIN
+      DELETE MEGA.PRO_PROG_ORDEM PO
+      WHERE  PO.ORG_TAB_IN_CODIGO = 53
+        AND  PO.ORG_PAD_IN_CODIGO = 1
+        AND  PO.ORG_IN_CODIGO     = PORG_IN_CODIGO
+        AND  PO.ORG_TAU_ST_CODIGO = 'G'
+        AND  PO.ORD_TAB_IN_CODIGO = 218
+        AND  PO.ORD_SEQ_IN_CODIGO = VORD_SEQ_IN_CODIGO
+        AND  PO.ORD_IN_CODIGO     = PORD_IN_CODIGO;
+    END;
+
+  END IF;
+
+  BEGIN
+    SELECT PAR.PAR_BO_BXDEMOPERAUT
+    INTO   VPAR_BO_BXDEMOPERAUT
+    FROM   MEGA.PRO_PARAMETROS PAR
+    WHERE  PAR.ORG_IN_CODIGO = PORG_IN_CODIGO
+      AND  PAR.ORG_TAB_IN_CODIGO = 53
+      AND  PAR.ORG_PAD_IN_CODIGO = 1
+      AND  PAR.ORG_IN_CODIGO     = PORG_IN_CODIGO
+      AND  PAR.FIL_IN_CODIGO     = PFIL_IN_CODIGO;
+  EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+       VPAR_BO_BXDEMOPERAUT := 'N';
+  END;
+
+  FOR VAREORD IN (SELECT *
+                  FROM  MEGA.PRO_ORDENS ORD
+                  WHERE ORD.ORG_TAB_IN_CODIGO = 53
+                    AND ORD.ORG_PAD_IN_CODIGO = 1
+                    AND ORD.ORG_TAU_ST_CODIGO = 'G'
+                    AND ORD.FIL_IN_CODIGO     = PFIL_IN_CODIGO
+                    AND ORD.ORD_TAB_IN_CODIGO = 218
+                    AND ORD.ORD_SEQ_IN_CODIGO = VORD_SEQ_IN_CODIGO
+                    AND (ORD.ORD_IN_CODIGO    = PORD_IN_CODIGO OR PORD_IN_CODIGO = 0)
+                    AND ORD.ORD_ST_SITUACAO    <> 'EN'
+                    AND ORD.ORD_ST_SITUACAO    <> 'CA'
+
+                    --AND ORD.ORD_ST_SITUACAO   <> 'SI'
+                    --AND ORD.ORD_ST_SITUACAO   <> 'PL'
+                    AND NOT EXISTS (SELECT 1
+                                    FROM   MEGA.PRO_PROG_ORDEM PO
+                                    WHERE  PO.ORG_TAB_IN_CODIGO = ORD.ORG_TAB_IN_CODIGO
+                                      AND  PO.ORG_PAD_IN_CODIGO = ORD.ORG_PAD_IN_CODIGO
+                                      AND  PO.ORG_IN_CODIGO     = ORD.ORG_IN_CODIGO
+                                      AND  PO.ORG_TAU_ST_CODIGO = ORD.ORG_TAU_ST_CODIGO
+                                      AND  PO.FIL_IN_CODIGO     = ORD.FIL_IN_CODIGO
+                                      AND  PO.ORD_TAB_IN_CODIGO = ORD.ORD_TAB_IN_CODIGO
+                                      AND  PO.ORD_SEQ_IN_CODIGO = ORD.ORD_SEQ_IN_CODIGO
+                                      AND  PO.ORD_IN_CODIGO     = ORD.ORD_IN_CODIGO)
+                   AND EXISTS (SELECT 1
+                               FROM   MEGA.PRO_TIPOORDENS TPO
+                               WHERE  ORD.TPO_TAB_IN_CODIGO   = TPO.TPO_TAB_IN_CODIGO
+                                 AND  ORD.TPO_PAD_IN_CODIGO   = TPO.TPO_PAD_IN_CODIGO
+                                 AND  ORD.TPO_ST_CODIGO_TIPO  = TPO.TPO_ST_CODIGO_TIPO
+                                 AND  TPO.TPO_BO_INTEGRA_CRP  = 'S')
+
+                   AND EXISTS (SELECT 1
+                               FROM   MEGA.PRO_PROCESSOPRODUTO PP
+                               WHERE  PP.PRO_TAB_IN_CODIGO = ORD.PRO_TAB_IN_CODIGO
+                                 AND  PP.PRO_PAD_IN_CODIGO = ORD.PRO_PAD_IN_CODIGO
+                                 AND  PP.PRO_IN_CODIGO     = ORD.PRO_IN_CODIGO
+                                 AND  PP.CPS_IN_CODIGO     = ORD.CPS_IN_CODIGO)
+                  )
+  LOOP
+
+
+  --SE ORDEM DO TIPO TERCEIRIZAÇÃO - TOMADOR
+  IF VAREORD.TPO_ST_CODIGO_TIPO = vTPO_ST_CODIGO THEN
+
+    BEGIN
+      INSERT INTO PRO_PROCESSOPRODUTO
+        (PRO_TAB_IN_CODIGO,
+         PRO_PAD_IN_CODIGO,
+         PRO_IN_CODIGO,
+         CPS_IN_CODIGO,
+         PRC_IN_CODIGO,
+         PLN_IN_SQREVISAO,
+         PRC_CH_ORDEMPROCESSO,
+         PLN_DT_REVISAO,
+         PLN_IN_REVISOR,
+         PLN_ST_OBSERVACAO,
+         PLN_CH_STATUS,
+         PLN_DT_APROVACAO,
+         PLN_IN_ELABORADOR,
+         PLN_BO_CTALTERNATIVO)
+      VALUES
+        (VAREORD.PRO_TAB_IN_CODIGO,
+         VAREORD.PRO_PAD_IN_CODIGO,
+         VAREORD.PRO_IN_CODIGO,
+         VAREORD.CPS_IN_CODIGO,
+         vPRC_IN_CODIGO_OTT,
+         0,
+         'A',
+         '01/01/2000',
+         1,
+         NULL,
+         'A',
+         '01/01/2000',
+         1,
+         'N');
+    EXCEPTION
+    WHEN OTHERS THEN NULL;
+    END;
+
+  END IF;
+
+
+  BEGIN
+    INSERT INTO MEGA.PRO_PROG_ORDEM
+         (ORG_TAB_IN_CODIGO,                   ORG_PAD_IN_CODIGO,           ORG_IN_CODIGO,               ORG_TAU_ST_CODIGO,
+          FIL_IN_CODIGO,                       ORD_TAB_IN_CODIGO,           ORD_SEQ_IN_CODIGO,           ORD_IN_CODIGO,
+          PLF_IN_SQOPERACAO,                   UNI_TAB_IN_CODIGO,           UNI_PAD_IN_CODIGO,           UNI_ST_UNIDADE,
+          POD_RE_QTDENECESSARIA,               POD_RE_QTDEREAL,             POD_DT_INICIOPREVISTO,       POD_DT_INICIOREAL,
+          POD_DT_TERMINOPREVISTO,              POD_DT_TERMINOREAL,          POD_RE_TEMPO_SETU_PREV,      POD_RE_TEMPO_SETU_REAL,
+          POD_RE_TEMPO_EXEC_PREV,              POD_RE_TEMPO_EXEC_REAL,      POD_RE_TEMPO_FILA_PREV,      POD_RE_TEMPO_FILA_REAL,
+          POD_RE_TEMPO_MOV_PREV,               POD_RE_TEMPO_MOV_REAL,       POD_ST_SITUACAO,             MAQ_TAB_IN_CODIGO,
+          MAQ_PAD_IN_CODIGO,                   MAQ_IN_CODIGO,               PRC_TAB_IN_CODIGO,           PRC_PAD_IN_CODIGO,
+          PRC_IN_CODIGO,                       PRC_CH_ORDEMPROCESSO,        OPR_TAB_IN_CODIGO,           OPR_PAD_IN_CODIGO,
+          OPR_IN_CODIGO,                       PLF_CH_TIPOOPERACAO,         PLF_CH_TIPOOVERLAP,          PLF_RE_OVERLAP,
+          TMP_RE_QTDEFILA,                     PLF_CH_VINCULADA,            PLF_RE_FOLGAVINCULO,         TMP_RE_QTDESETU,
+          TMP_RE_QTDESTPC,                     TMP_RE_QTDEMOVT,             TMP_RE_QTDEEXEC,             TMP_RE_FATOREXEC,
+          TMP_CH_FILAMOV,                      TMP_CH_UTILRECURSO,          TMP_CH_APONTA,               TMP_CH_BXDEMANDA,
+          STP_PAD_IN_CODIGO,                   STP_TAB_IN_CODIGO,           STP_IN_CODIGO,               PLN_CH_UTILIZACAO,
+          POD_CH_TIPOENTRADA,                  PRC_IN_REVISAO,              PLN_IN_SQREVISAO,            POD_IN_PRIORIDADE,
+          CMAQ_TAB_IN_CODIGO,                  CMAQ_PAD_IN_CODIGO,          CMAQ_IN_CODIGO)
+
+    SELECT 53,                                 VAREORD.ORG_PAD_IN_CODIGO,   VAREORD.ORG_IN_CODIGO,       'G',
+           VAREORD.FIL_IN_CODIGO,              218,                         VAREORD.ORD_SEQ_IN_CODIGO,   VAREORD.ORD_IN_CODIGO,
+           B.PLF_IN_SQOPERACAO,                103,                         C.UNI_PAD_IN_CODIGO,         C.UNI_ST_UNIDADE,
+           (VAREORD.ORD_RE_QTDE_ORDEM - (VAREORD.ORD_RE_QTDE_RECEBIDA + VAREORD.ORD_RE_QTDE_REFUGADA + VAREORD.ORD_RE_QTDE_INTERDITADA)),
+                                               0,                           VAREORD.ORD_DT_ABERTURA_PL,  NULL,
+           TO_DATE('31/12/2030','DD/MM/YYYY'), NULL,                        (C.TMP_RE_QTDESETU+C.TMP_RE_QTDESTPC),
+                                                                                                         0,
+           DECODE(C.TMP_BO_TEMPOFIXO,'S',C.TMP_RE_QTDEEXEC,((VAREORD.ORD_RE_QTDE_ORDEM/C.TMP_RE_FATOREXEC)*C.TMP_RE_QTDEEXEC))+(C.TMP_RE_QTDESETU+C.TMP_RE_QTDESTPC),
+                                               0,                           0,                           0,
+           0,                                  0,                           'AP',                        D.CTR_TAB_IN_CODIGO,
+           D.CTR_PAD_IN_CODIGO,                D.CTR_IN_CODIGO,             E.PRC_TAB_IN_CODIGO,         E.PRC_PAD_IN_CODIGO,
+           E.PRC_IN_CODIGO,                    A.PRC_CH_ORDEMPROCESSO,      B.OPR_TAB_IN_CODIGO,         B.OPR_PAD_IN_CODIGO,
+           B.OPR_IN_CODIGO,                    B.PLF_CH_TIPOOPERACAO,       B.PLF_CH_TIPOOVERLAP,        NVL(B.PLF_RE_OVERLAP,0),
+           NVL (C.TMP_RE_QTDEFILA,0),          B.PLF_CH_VINCULADA,          B.PLF_RE_FOLGAVINCULO,       NVL (C.TMP_RE_QTDESETU,0),
+           NVL (C.TMP_RE_QTDESTPC,0),          NVL (C.TMP_RE_QTDEMOVT,0),    NVL (C.TMP_RE_QTDEEXEC,0),  NVL (DECODE (C.TMP_RE_FATOREXEC,0,1,C.TMP_RE_FATOREXEC),0),
+           C.TMP_CH_FILAMOV,                   C.TMP_CH_UTILRECURSO,         C.TMP_CH_APONTA,            DECODE(VPAR_BO_BXDEMOPERAUT,'S','S',C.TMP_CH_BXDEMANDA),
+           C.STP_PAD_IN_CODIGO,                C.STP_TAB_IN_CODIGO,          C.STP_IN_CODIGO,            D.PLN_CH_UTILIZACAO,
+           'G',                                NULL,                         A.PLN_IN_SQREVISAO,         VAREORD.ORD_IN_PRIORIDADE,
+           D.CMAQ_TAB_IN_CODIGO,               D.CMAQ_PAD_IN_CODIGO,         D.CMAQ_IN_CODIGO
+
+    FROM MEGA.PRO_PROCESSOPRODUTO           A,
+         MEGA.PRO_PROCESSOPRODUTOFABRICACAO B,
+         MEGA.PRO_TEMPOSPROCESSOPRODUTO     C,
+         MEGA.PRO_PLNMAQUINASPRO            D,
+         MEGA.PRO_PROCESSO                  E,
+         MEGA.EST_UNIDADES                  F,
+         MEGA.PRO_OPERACOES                 G,
+         MEGA.PRO_MAQUINA                   H
+
+    WHERE A.PRO_TAB_IN_CODIGO  = B.PRO_TAB_IN_CODIGO
+    AND   A.PRO_PAD_IN_CODIGO  = B.PRO_PAD_IN_CODIGO
+    AND   A.PRO_IN_CODIGO      = B.PRO_IN_CODIGO
+    AND   A.PRC_IN_CODIGO      = B.PRC_IN_CODIGO
+    AND   A.CPS_IN_CODIGO      = B.CPS_IN_CODIGO
+    AND   A.PLN_IN_SQREVISAO   = B.PLN_IN_SQREVISAO
+
+    AND   B.PRO_TAB_IN_CODIGO  = C.PRO_TAB_IN_CODIGO
+    AND   B.PRO_PAD_IN_CODIGO  = C.PRO_PAD_IN_CODIGO
+    AND   B.PRO_IN_CODIGO      = C.PRO_IN_CODIGO
+    AND   B.CPS_IN_CODIGO      = C.CPS_IN_CODIGO
+    AND   B.PRC_IN_CODIGO      = C.PRC_IN_CODIGO
+    AND   B.PLN_IN_SQREVISAO   = C.PLN_IN_SQREVISAO
+    AND   B.PLF_IN_SQOPERACAO  = C.PLF_IN_SQOPERACAO
+
+    AND   B.PRO_TAB_IN_CODIGO  = D.PRO_TAB_IN_CODIGO
+    AND   B.PRO_PAD_IN_CODIGO  = D.PRO_PAD_IN_CODIGO
+    AND   B.PRO_IN_CODIGO      = D.PRO_IN_CODIGO
+    AND   B.CPS_IN_CODIGO      = D.CPS_IN_CODIGO
+    AND   B.PRC_IN_CODIGO      = D.PRC_IN_CODIGO
+    AND   B.PLN_IN_SQREVISAO   = D.PLN_IN_SQREVISAO
+    AND   B.PLF_IN_SQOPERACAO  = D.PLF_IN_SQOPERACAO
+
+    AND   C.PRO_TAB_IN_CODIGO    = D.PRO_TAB_IN_CODIGO
+    AND   C.PRO_PAD_IN_CODIGO    = D.PRO_PAD_IN_CODIGO
+    AND   C.PRO_IN_CODIGO        = D.PRO_IN_CODIGO
+    AND   C.CPS_IN_CODIGO        = D.CPS_IN_CODIGO
+    AND   C.PRC_IN_CODIGO        = D.PRC_IN_CODIGO
+    AND   C.PLN_IN_SQREVISAO     = D.PLN_IN_SQREVISAO
+    AND   C.PLF_IN_SQOPERACAO    = D.PLF_IN_SQOPERACAO
+    AND   C.PLN_IN_NRSEQUENCIAL  = D.PLN_IN_NRSEQUENCIAL
+    AND   C.CTR_TAB_IN_CODIGO    = D.CTR_TAB_IN_CODIGO
+    AND   C.CTR_PAD_IN_CODIGO    = D.CTR_PAD_IN_CODIGO
+    AND   C.CTR_IN_CODIGO        = D.CTR_IN_CODIGO
+
+    AND   A.PRC_IN_CODIGO      = E.PRC_IN_CODIGO
+
+    AND   C.UNI_TAB_IN_CODIGO  = F.UNI_TAB_IN_CODIGO
+    AND   C.UNI_PAD_IN_CODIGO  = F.UNI_PAD_IN_CODIGO
+    AND   C.UNI_ST_UNIDADE     = F.UNI_ST_UNIDADE
+
+    AND   B.OPR_TAB_IN_CODIGO  = G.OPR_TAB_IN_CODIGO
+    AND   B.OPR_PAD_IN_CODIGO  = G.OPR_PAD_IN_CODIGO
+    AND   B.OPR_IN_CODIGO      = G.OPR_IN_CODIGO
+
+    AND   D.CTR_TAB_IN_CODIGO  = H.MAQ_TAB_IN_CODIGO
+    AND   D.CTR_PAD_IN_CODIGO  = H.MAQ_PAD_IN_CODIGO
+    AND   D.CTR_IN_CODIGO      = H.MAQ_IN_CODIGO
+
+    AND   A.PRO_IN_CODIGO      = VAREORD.PRO_IN_CODIGO
+    AND   A.CPS_IN_CODIGO      = VAREORD.CPS_IN_CODIGO
+    AND   A.PRO_TAB_IN_CODIGO  = 100
+    AND   A.PRO_PAD_IN_CODIGO  = VAREORD.PRO_PAD_IN_CODIGO
+    AND   C.UNI_TAB_IN_CODIGO  = 103
+    AND   C.UNI_PAD_IN_CODIGO  = VUNI_PAD_IN_CODIGO
+    AND   D.CTR_TAB_IN_CODIGO  = 207
+    AND   D.CTR_PAD_IN_CODIGO  = VMAQ_PAD_IN_CODIGO
+    AND   E.PRC_TAB_IN_CODIGO  = 213
+    AND   E.PRC_PAD_IN_CODIGO  = VPRC_PAD_IN_CODIGO
+
+    AND   (A.PRC_CH_ORDEMPROCESSO = 'P' OR (A.PRC_CH_ORDEMPROCESSO = 'A' AND VAREORD.TPO_ST_CODIGO_TIPO = vTPO_ST_CODIGO AND A.PRC_IN_CODIGO = vPRC_IN_CODIGO_OTT))
+    AND   B.PLF_IN_SQOPERACAO    = B.PAI_PLF_IN_SQOPERACAO
+    AND   D.PLN_CH_UTILIZACAO    = 'P'
+    AND   A.PLN_IN_SQREVISAO     = MEGA.MAN_PCK_UTIL.F_REVISAO_PRC_PRO(A.PRC_IN_CODIGO, A.PRO_TAB_IN_CODIGO, A.PRO_PAD_IN_CODIGO, A.PRO_IN_CODIGO, A.CPS_IN_CODIGO,VAREORD.ORD_DT_ABERTURA_PL)
+    AND  (C.TMP_CH_UTILRECURSO   = 'R'
+     OR   C.TMP_CH_UTILRECURSO   = 'A'
+     OR   C.TMP_CH_APONTA        = 'S')
+
+    AND (A.PRC_IN_CODIGO = vPRC_IN_CODIGO_OTT OR VAREORD.TPO_ST_CODIGO_TIPO <> vTPO_ST_CODIGO)
+     ;
+  EXCEPTION
+  WHEN DUP_VAL_ON_INDEX THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO MEGA.PRO_PROG_ORDEM
+           (ORG_TAB_IN_CODIGO,                   ORG_PAD_IN_CODIGO,                  ORG_IN_CODIGO,                   ORG_TAU_ST_CODIGO,
+            FIL_IN_CODIGO,                       ORD_TAB_IN_CODIGO,                  ORD_SEQ_IN_CODIGO,               ORD_IN_CODIGO,
+            PLF_IN_SQOPERACAO,                   UNI_TAB_IN_CODIGO,                  UNI_PAD_IN_CODIGO,               UNI_ST_UNIDADE,
+            POD_RE_QTDENECESSARIA,               POD_RE_QTDEREAL,                    POD_DT_INICIOPREVISTO,           POD_DT_INICIOREAL,
+            POD_DT_TERMINOPREVISTO,              POD_DT_TERMINOREAL,                 POD_RE_TEMPO_SETU_PREV,          POD_RE_TEMPO_SETU_REAL,
+            POD_RE_TEMPO_EXEC_PREV,              POD_RE_TEMPO_EXEC_REAL,             POD_RE_TEMPO_FILA_PREV,          POD_RE_TEMPO_FILA_REAL,
+            POD_RE_TEMPO_MOV_PREV,               POD_RE_TEMPO_MOV_REAL,              POD_ST_SITUACAO,                 MAQ_TAB_IN_CODIGO,
+            MAQ_PAD_IN_CODIGO,                   MAQ_IN_CODIGO,                      PRC_TAB_IN_CODIGO,               PRC_PAD_IN_CODIGO,
+            PRC_IN_CODIGO,                       PRC_CH_ORDEMPROCESSO,               OPR_TAB_IN_CODIGO,               OPR_PAD_IN_CODIGO,
+            OPR_IN_CODIGO,                       PLF_CH_TIPOOPERACAO,                PLF_CH_TIPOOVERLAP,              PLF_RE_OVERLAP,
+            TMP_RE_QTDEFILA,                     PLF_CH_VINCULADA,                   PLF_RE_FOLGAVINCULO,             TMP_RE_QTDESETU,
+            TMP_RE_QTDESTPC,                     TMP_RE_QTDEMOVT,                    TMP_RE_QTDEEXEC,                 TMP_RE_FATOREXEC,
+            TMP_CH_FILAMOV,                      TMP_CH_UTILRECURSO,                 TMP_CH_APONTA,                   TMP_CH_BXDEMANDA,
+            STP_PAD_IN_CODIGO,                   STP_TAB_IN_CODIGO,                  STP_IN_CODIGO,                   PLN_CH_UTILIZACAO,
+            POD_CH_TIPOENTRADA,                  PRC_IN_REVISAO,                     PLN_IN_SQREVISAO,                POD_IN_PRIORIDADE,
+            CMAQ_TAB_IN_CODIGO,                  CMAQ_PAD_IN_CODIGO,                 CMAQ_IN_CODIGO)
+
+    SELECT  53,                                  VAREORD.ORG_PAD_IN_CODIGO,          VAREORD.ORG_IN_CODIGO,           'G',
+            VAREORD.FIL_IN_CODIGO,               218,                                VAREORD.ORD_SEQ_IN_CODIGO,       VAREORD.ORD_IN_CODIGO,
+            B.PLF_IN_SQOPERACAO,                 103,                                C.UNI_PAD_IN_CODIGO,             C.UNI_ST_UNIDADE,
+            (VAREORD.ORD_RE_QTDE_ORDEM - (VAREORD.ORD_RE_QTDE_RECEBIDA + VAREORD.ORD_RE_QTDE_REFUGADA + VAREORD.ORD_RE_QTDE_INTERDITADA)),
+                                                 0,                                  VAREORD.ORD_DT_ABERTURA_PL,      NULL,
+            TO_DATE('31/12/2030','DD/MM/YYYY'),  NULL,                               (C.TMP_RE_QTDESETU+C.TMP_RE_QTDESTPC),
+                                                                                                                      0,
+            DECODE(C.TMP_BO_TEMPOFIXO,'S',C.TMP_RE_QTDEEXEC,((VAREORD.ORD_RE_QTDE_ORDEM/C.TMP_RE_FATOREXEC)*C.TMP_RE_QTDEEXEC))+(C.TMP_RE_QTDESETU+C.TMP_RE_QTDESTPC),
+                                                 0,                                  0,                               0,
+            0,                                   0,                                  'AP',                            D.CTR_TAB_IN_CODIGO,
+            D.CTR_PAD_IN_CODIGO,                 D.CTR_IN_CODIGO,                    E.PRC_TAB_IN_CODIGO,             E.PRC_PAD_IN_CODIGO,
+            E.PRC_IN_CODIGO,                     A.PRC_CH_ORDEMPROCESSO,             B.OPR_TAB_IN_CODIGO,             B.OPR_PAD_IN_CODIGO,
+            B.OPR_IN_CODIGO,                     B.PLF_CH_TIPOOPERACAO,              B.PLF_CH_TIPOOVERLAP,            NVL(B.PLF_RE_OVERLAP,0),
+            NVL (C.TMP_RE_QTDEFILA,0),           B.PLF_CH_VINCULADA,                 B.PLF_RE_FOLGAVINCULO,           NVL (C.TMP_RE_QTDESETU,0),
+            NVL (C.TMP_RE_QTDESTPC,0),           NVL (C.TMP_RE_QTDEMOVT,0),          NVL (C.TMP_RE_QTDEEXEC,0),       NVL (DECODE (C.TMP_RE_FATOREXEC,0,1,C.TMP_RE_FATOREXEC),0),
+            C.TMP_CH_FILAMOV,                    C.TMP_CH_UTILRECURSO,               C.TMP_CH_APONTA,                 DECODE(VPAR_BO_BXDEMOPERAUT,'S','S',C.TMP_CH_BXDEMANDA),
+            C.STP_PAD_IN_CODIGO,                 C.STP_TAB_IN_CODIGO,                C.STP_IN_CODIGO,                 D.PLN_CH_UTILIZACAO,
+            'G', B.PRC_IN_REVISAO,               NULL,                               VAREORD.ORD_IN_PRIORIDADE,
+            D.CMAQ_TAB_IN_CODIGO,                D.CMAQ_PAD_IN_CODIGO,               D.CMAQ_IN_CODIGO
+
+    FROM MEGA.PRO_PROCESSOPRODUTO          A,
+         MEGA.PRO_PROCESSOPLFABRICACAO     B,
+         MEGA.PRO_TEMPOSPROCESSO           C,
+         MEGA.PRO_PLNMAQUINAS              D,
+         MEGA.PRO_PROCESSO                 E,
+         MEGA.EST_UNIDADES                 F,
+         MEGA.PRO_OPERACOES                G,
+         MEGA.PRO_MAQUINA                  H
+
+    WHERE A.PRC_IN_CODIGO    = B.PRC_IN_CODIGO
+
+    AND B.PRC_IN_CODIGO      = C.PRC_IN_CODIGO
+    AND B.PRC_IN_REVISAO     = C.PRC_IN_REVISAO
+    AND B.PLF_IN_SQOPERACAO  = C.PLF_IN_SQOPERACAO
+
+    AND C.PRC_IN_CODIGO       = D.PRC_IN_CODIGO
+    AND C.PRC_IN_REVISAO      = D.PRC_IN_REVISAO
+    AND C.PLF_IN_SQOPERACAO   = D.PLF_IN_SQOPERACAO
+    AND C.PLN_IN_NRSEQUENCIAL = D.PLN_IN_NRSEQUENCIAL
+    AND C.CTR_TAB_IN_CODIGO   = D.CTR_TAB_IN_CODIGO
+    AND C.CTR_PAD_IN_CODIGO   = D.CTR_PAD_IN_CODIGO
+    AND C.CTR_IN_CODIGO       = D.CTR_IN_CODIGO
+
+    AND A.PRC_IN_CODIGO        = E.PRC_IN_CODIGO
+
+    AND C.UNI_TAB_IN_CODIGO    = F.UNI_TAB_IN_CODIGO
+    AND C.UNI_PAD_IN_CODIGO    = F.UNI_PAD_IN_CODIGO
+    AND C.UNI_ST_UNIDADE       = F.UNI_ST_UNIDADE
+
+    AND B.OPR_TAB_IN_CODIGO    = G.OPR_TAB_IN_CODIGO
+    AND B.OPR_PAD_IN_CODIGO    = G.OPR_PAD_IN_CODIGO
+    AND B.OPR_IN_CODIGO        = G.OPR_IN_CODIGO
+
+    AND D.CTR_TAB_IN_CODIGO  = H.MAQ_TAB_IN_CODIGO
+    AND D.CTR_PAD_IN_CODIGO  = H.MAQ_PAD_IN_CODIGO
+    AND D.CTR_IN_CODIGO      = H.MAQ_IN_CODIGO
+
+    AND B.PRC_IN_REVISAO     = MEGA.MAN_PCK_UTIL.F_REVISAO_PRC(A.PRC_IN_CODIGO,VAREORD.ORD_DT_ABERTURA_PL)
+    AND A.PLN_IN_SQREVISAO   = MEGA.MAN_PCK_UTIL.F_REVISAO_PRC_PRO(A.PRC_IN_CODIGO, A.PRO_TAB_IN_CODIGO, A.PRO_PAD_IN_CODIGO, A.PRO_IN_CODIGO, A.CPS_IN_CODIGO,VAREORD.ORD_DT_ABERTURA_PL)
+    AND NOT EXISTS (SELECT 1 FROM MEGA.PRO_PROG_ORDEM X
+                    WHERE X.ORG_TAB_IN_CODIGO  = 53
+                      AND X.ORG_PAD_IN_CODIGO  = VAREORD.ORG_PAD_IN_CODIGO
+                      AND X.ORG_IN_CODIGO      = VAREORD.ORG_IN_CODIGO
+                      AND X.ORG_TAU_ST_CODIGO  = 'G'
+                      AND X.FIL_IN_CODIGO      = VAREORD.FIL_IN_CODIGO
+                      AND X.ORD_TAB_IN_CODIGO  = 218
+                      AND X.ORD_SEQ_IN_CODIGO  = VAREORD.ORD_SEQ_IN_CODIGO
+                      AND X.ORD_IN_CODIGO      = VAREORD.ORD_IN_CODIGO
+                      AND X.PLF_IN_SQOPERACAO  = B.PLF_IN_SQOPERACAO
+                      AND X.UNI_TAB_IN_CODIGO  = C.UNI_TAB_IN_CODIGO
+                      AND X.UNI_PAD_IN_CODIGO  = C.UNI_PAD_IN_CODIGO
+                      AND X.UNI_ST_UNIDADE     = C.UNI_ST_UNIDADE)
+
+    AND E.PRC_TAB_IN_CODIGO  = 213
+    AND E.PRC_PAD_IN_CODIGO  = VPRC_PAD_IN_CODIGO
+    AND A.PRO_TAB_IN_CODIGO  = 100
+    AND A.PRO_PAD_IN_CODIGO  = VPRO_PAD_IN_CODIGO
+    AND C.UNI_TAB_IN_CODIGO  = 103
+    AND C.UNI_PAD_IN_CODIGO  = VUNI_PAD_IN_CODIGO
+    AND D.CTR_TAB_IN_CODIGO  = 207
+    AND D.CTR_PAD_IN_CODIGO  = VMAQ_PAD_IN_CODIGO
+
+    AND (A.PRC_CH_ORDEMPROCESSO = 'P' OR (A.PRC_CH_ORDEMPROCESSO = 'A' AND VAREORD.TPO_ST_CODIGO_TIPO = vTPO_ST_CODIGO AND A.PRC_IN_CODIGO = vPRC_IN_CODIGO_OTT))
+    AND A.PRO_IN_CODIGO           = VAREORD.PRO_IN_CODIGO
+    AND A.CPS_IN_CODIGO           = VAREORD.CPS_IN_CODIGO
+    AND B.PLF_IN_SQOPERACAO       = B.PAI_PLF_IN_SQOPERACAO
+    AND D.PLN_CH_UTILIZACAO       = 'P'
+    AND   (C.TMP_CH_UTILRECURSO   = 'R'
+     OR    C.TMP_CH_UTILRECURSO   = 'A'
+     OR    C.TMP_CH_APONTA        = 'S')
+
+    AND (A.PRC_IN_CODIGO = vPRC_IN_CODIGO_OTT OR VAREORD.TPO_ST_CODIGO_TIPO <> vTPO_ST_CODIGO)
+     ;
+  EXCEPTION
+  WHEN DUP_VAL_ON_INDEX THEN NULL;
+  END;
+
+  END LOOP;
+
+  --TRAVA PROGRAMAÇÃO DE ORDENS ABERTAS
+  BEGIN
+    UPDATE MEGA.PRO_ORDENS ORD
+    SET    ORD.ORD_CH_TRAVAPROG = 'S'
+    WHERE  ORD.ORG_TAB_IN_CODIGO = 53
+      AND  ORD.ORG_PAD_IN_CODIGO = 1
+      AND  ORD.ORG_IN_CODIGO     = PORG_IN_CODIGO
+      AND  ORD.ORG_TAU_ST_CODIGO = 'G'
+      AND  ORD.ORD_TAB_IN_CODIGO = 218
+      AND  ORD.ORD_SEQ_IN_CODIGO = VORD_SEQ_IN_CODIGO
+      AND  ORD.FIL_IN_CODIGO     = PFIL_IN_CODIGO
+      AND  (ORD.ORD_IN_CODIGO = PORD_IN_CODIGO OR PORD_IN_CODIGO = 0)
+      AND  ORD.ORD_ST_SITUACAO = 'AB'
+      AND  ORD.ORD_CH_TRAVAPROG <> 'S';
+  EXCEPTION
+  WHEN OTHERS THEN NULL;
+  END;
+
+ END;
+
+ COMMIT;
+
+EXCEPTION
+WHEN OTHERS THEN NULL;
+
+END;

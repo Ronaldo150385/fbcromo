@@ -1,0 +1,27 @@
+FB Cromo - App de Apontamento - VERSAO 1.2.0 - 03/12/2026
+
+COMO INSTALAR (maquina nova ou atualizacao)
+1) Copie esta pasta inteira para a maquina (ex.: Area de Trabalho).
+   Nao rode direto do .zip nem de pasta de rede.
+2) Feche o app de apontamento, se estiver aberto.
+3) Clique duas vezes em INSTALAR.bat e aceite a permissao de administrador.
+   Ele instala, pulando o que ja existir:
+     - Crystal Reports Runtime 13.0.25 32 bits (impressao da Ordem);
+     - fonte de codigo de barras C39HrP36DlTt;
+     - o app em C:\FBCromo\Apontamento, com o atalho
+       "FB Cromo Apontamento" na Area de Trabalho.
+4) Abra pelo atalho. O titulo da janela termina em "| v1.2.0".
+
+MAQUINA QUE JA TEM O APP EM OUTRA PASTA
+Basta fechar o app e copiar App\AcompanhamentoEXP.exe por cima do antigo.
+O .config e o relatorio (pasta Rel) nao mudaram.
+
+CONTEUDO
+  INSTALAR.bat
+  App\AcompanhamentoEXP.exe
+  App\AcompanhamentoEXP.exe.config
+  App\Rel\ORDEM_PRODUCAO_CCS.RPT
+  Pre-requisitos\crystal-CRRuntime_32bit_13_0_25.msi
+  Pre-requisitos\Fontes\c39hrp36dltt.ttf
+
+O banco ja esta atualizado: nada a fazer no servidor.

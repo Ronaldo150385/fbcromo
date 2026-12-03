@@ -1,0 +1,11 @@
+// [2026-12-03 - RONALDO FAJAN] Modelo das credenciais do banco.
+// Copie este arquivo para Conexao.Segredo.cs (mesma pasta) e preencha.
+// O Conexao.Segredo.cs NAO vai para o git (.gitignore).
+namespace Apontamento.src.Model
+{
+    partial class Conexao
+    {
+        private string vUSUARIO = "USUARIO_DO_BANCO";
+        private string vSENHA = "SENHA_DO_BANCO";
+    }
+}

@@ -1,0 +1,136 @@
+# App de Apontamento FB Cromo — histórico de versões
+
+Versão = `MAJOR.MINOR.PATCH` em `AcompanhamentoEXP/Properties/AssemblyInfo.cs`, mostrada no título da janela principal.
+- MINOR sobe com funcionalidade nova; PATCH com correção.
+- Pacote de instalação: `FB_Cromo_Apontamento_vX.Y.Z_AAAAMMDD`.
+
+## v1.2.0 — 03/12/2026 (pacote `FB_Cromo_Apontamento_Install_20261203_v1.2.0`; inclui a v1.1.0)
+- **Aba "Metas de Produção" no lugar da aba "Estatísticas".** Desempenho, Paradas e Acompanhamento Produção saíram do processo (pedido do usuário): a aba não aparece e nada dela é consultado. O código antigo ficou no projeto, sem uso, e pode ser apagado depois.
+- **Relógios de meta diária em ciclos** (Injeção, Montagem, Metalização, Desgalho), com análise crua: ciclos realizados no dia (data do apontamento) contra a meta do dia, sem horário e indiferente de programado ou atrasado.
+  - **Injeção:** meta única. O realizado vem da PESAGEM - INJEÇÃO (CT 20201, op. 204), em ciclos pelo fator da injeção (op. 102). A participação de cada injetora usa o C.T. da op. 102 da ordem.
+  - **Montagem e Metalização:** mesma conta da aba Estatísticas por Setor.
+  - **Desgalho:** CT 10206, op. 105. Peças ÷ fator da montagem (op. 103), porque o fator do desgalho quase sempre é 1.
+  - **Cores:** hoje fica azul até bater a meta e verde quando bate; dia encerrado fica verde (≥ 100%), amarelo (80–99%) ou vermelho.
+  - **Embaixo:** participação por injetora e os últimos 10 dias (dias úteis e sábados/feriados trabalhados).
+- **Modo TV:** o botão "Tela cheia (TV)" abre a tela sem bordas (Esc fecha) e impede o PC/TV de apagar enquanto está aberta. Os tamanhos são proporcionais à altura da tela.
+- **Atualização automática a cada 60 s**, em segundo plano e só com a aba visível. O dia pode ser escolhido para ver dias anteriores.
+- **Desempenho (o apontamento não pode parar):** o app só lê uma "foto" pronta (`CCS_TB_META_SNAP_*`), em milissegundos, qualquer que seja o número de TVs.
+  - A foto é calculada pelo job `MEGA.CCS_JOB_META_PRODUCAO` (1 vez por minuto, das 05h às 22h, cerca de 0,5–0,8 s de banco por execução).
+  - Se a foto estiver velha (job parado), a primeira tela recalcula, no máximo 1 vez a cada 2 min.
+  - A trigger no apontamento foi descartada, porque rodaria dentro da transação do apontamento.
+- **Meta cadastrada no Mega:** Manufatura › Customizações › Fila da Montagem › **Metas de produção** (form 901267/901268). Mudar a meta não reescreve os dias anteriores (histórico por trigger).
+- **Banco:** `CCS_TB_META_PRODUCAO` (+ `_HIST`), `CCS_VW_META_APT`, `CCS_PCK_META_PRODUCAO`, `CCS_TB_META_SNAP_*`, job `CCS_JOB_META_PRODUCAO`. Fontes em `C:\Claudete\deploys\fbcromo\metas-producao-20261202\`.
+- **Metas iniciais** (mediana dos últimos 30 dias úteis, para ajustar): Injeção 7.800, Montagem 250, Metalização 200, Desgalho 240 ciclos. O usuário ajustou para 12.000 / 420 / 420 / 420.
+- **(02/12, tarde) Meta DIÁRIA em calendário** (pedido do usuário: "dias a carga é maior, dias é menor", e guardar para consultas de desempenho):
+  - **Cadastro no Mega:** Fila da Montagem › **Metas - calendário diário** (form 901269/901270). Uma linha por dia, com as metas dos 4 setores, observação do dia e realizado.
+    - "Adicionar" gera os dias até o fim do mês seguinte ao próximo: dias úteis com a meta padrão, os demais em branco. O job também gera, 1 vez por hora.
+  - **Meta padrão:** a meta por setor passou a se chamar "Metas - padrão por setor" e só preenche os dias gerados.
+  - **Dia encerrado fica TRAVADO** (trigger). Toda alteração vai para o log (`CCS_TB_META_DIA_LOG`).
+  - **Fechamento diário** (`CCS_TB_META_FECHAMENTO`) às 22h50, com releitura às 05h do dia seguinte. A consulta pronta é `CCS_VW_META_DESEMPENHO`.
+  - **Novembro e dezembro:** os dias úteis foram preenchidos com a meta padrão (origem RETROATIVA), os demais ficaram em branco.
+  - **(02/12, fim da tarde) Origem do realizado, v2:**
+    - **Injeção:** passa a contar o **apontamento nas injetoras** (op. 102, CTs da célula 101 com ciclos), e não mais a pesagem 20201 (pedido do usuário).
+    - **Todos os setores:** cada setor agora filtra CT **e operação**. Antes saíam da conta 3 apontamentos de op. 102 no CT 1020101 (contados como montagem) e 3 de op. 103 na Injetora 101.
+    - Os fechamentos de 01/11 a 01/12 foram refeitos.
+  - **(02/12, fim da tarde) Estatísticas por Setor:**
+    - As views de apontamento passaram a filtrar a **operação** do setor, além do CT (INJ 102, MON 103). Agora batem com as Metas.
+    - **Metalização: realizado = 1ª PESAGEM (op. 204, CT 20202)** das ordens metalizadas (pedido do usuário), não a op. 107 nem a pesagem da expedição (205). Os ciclos usam o fator da op. 107.
+    - A ordem pesada direto na 205 sai do saldo, mas não conta como realizado.
+    - A Montagem já media pelo apontamento da montagem (op. 103).
+  - **(02/12, noite) Estatísticas por Setor - carga do dia** (pedido do usuário):
+    - **Gráfico:** a coluna do programado ficou empilhada: azul forte = **programado atrasado** que entra no dia, azul claro = **programado do dia**. O realizado (do programado e atrasado) fica ao lado, mais a **linha de capacidade**: parâmetro do C.T. na Montagem e na Metalização (420), média de 30 dias na Injeção.
+    - **Atrasado do dia:** saldo, no início do dia, das ordens com o fim planejado vencido. Entra só o que cabe na **folga de capacidade** depois do programado do dia (programação conforme o parâmetro). Na Injeção, por injetora; na Montagem, em dia com plano da fila automática, entra o que a fila colocou no dia (último plano feito até aquele dia).
+    - **Grade Por dia:** colunas Atrasado que entra no dia, Atrasado total (fila), Carga do dia, Atingimento da carga %, Capacidade e Plano da fila.
+    - **Cartões:** "+ atrasado na entrada" (só o 1º dia do período, sem repetir a mesma ordem) e "da carga total" no Atingimento.
+  - **(02/12, noite) Injeção em dois grupos: FB e MB** (pedido do usuário; MB = injetoras 201 e 202, outra tutela):
+    - **Cadastro do grupo:** `MEGA.CCS_TB_INJ_GRUPO` (injetora → MB); a injetora fora dela é FB. O representativo 10101 fica com a FB.
+    - **Estatísticas por Setor:** a sub-aba "Injeção" virou **Injeção FB** e **Injeção MB**, cada uma com a própria média, calendário, carteira e gargalo (setores IFB/IMB no `CCS_PCK_ESTAT_SETOR`, procedures `P_GET_IFB_*`/`P_GET_IMB_*`). Em 02/12, 84% da carteira de injeção estava na MB (22,5 dias).
+    - **Metas:** a aba **Metas de Produção** ficou só com **Montagem, Metalização e Desgalho**. O menu novo **"Metas da Injeção"** abre uma janela (também em tela cheia/TV) com dois relógios, **Injeção FB** e **Injeção MB**, as injetoras por grupo (participação no grupo e % da meta do grupo) e o calendário.
+    - **Meta por grupo** no padrão e no calendário diário do Mega (colunas Meta Inj. FB / Meta Inj. MB). Meta inicial = meta da injeção dividida pela participação de 30 dias (FB 61,4% / MB 38,6%): padrão 7.370 / 4.630. O setor INJ antigo ficou inativo e os fechamentos foram refeitos por grupo.
+  - **(02/12, fim da noite) Menu e meta da injeção por injetora** (pedido do usuário):
+    - **Meta MMD em satélites** (02/12): os relógios da Montagem, Metalização e Desgalho dizem "Satélites" no lugar de "ciclos" (os números não mudam). Na Metalização a frase traz também os ciclos do conceito antigo (satélites ÷ 6, arredondado para cima): "244 de 420 Satélites / 41 de 70 Ciclos", e no Faltam: "Faltam 176 Satélites / 29 Ciclos" (diferença dos ciclos mostrados, mínimo 1 se falta algum satélite). O % continua satélites ÷ meta.
+    - **Estatísticas por Setor, média e pesos só com dias válidos** (02/12, banco `CCS_PCK_ESTAT_SETOR.P_PREPARA`): dia com menos de 30% da média bruta fica fora da média de 30 dias e dos pesos dos dias da semana; dia de segunda a sexta sem histórico válido vale 1. Motivo: o atingimento da Metalização de 02/12 dava 3.969,9% porque a quarta-feira tinha peso 0,0013 (op. 204 sem apontamento de 09/11 a 22/11). Depois: programado 190,9, atingimento 72,9%, média 146,3, dias de carteira 5,1. Montagem e Injeção FB praticamente iguais.
+    - **Estatísticas por Setor com FOTO PRONTA** (03/12, pedido do usuário após o timeout):
+      - Todas as `P_GET_*` passam por `CCS_PCK_ESTAT_SETOR.P_FOTO`. Ela devolve a foto gravada (`CCS_TB_ESTAT_FOTO` + `_VAL`, célula a célula, com mesmas colunas e tipos + `FOTO_DT`) quando é recente: 12 min se o período inclui hoje, 60 min se é passado. Sem foto, calcula ao vivo uma vez e grava.
+      - Job `CCS_JOB_ESTAT_FOTO` a cada 10 min (05h–22h) refaz as 20 grades que o app pede (Por dia = 21 dias), em cerca de 80 s; limpa fotos com mais de 2 h.
+      - Leitura pela tela: 0,0–0,1 s (antes, 2–14 s, com timeout na Injeção).
+      - App: o topo mostra "Foto das HH:mm"; a ajuda explica a atualização.
+    - **Cartões renomeados** (03/12, usuário): "Atingimento" → **Eficiência**; "Atrasados" → **Apontado Atrasado**. As grades também ("Eficiência da carga %" e "Eficiência do programado %"), assim como a ajuda.
+    - **Timeout da Estatísticas por Setor (Injeção) em 03/12**:
+      - Causa: a grade "Por ordem" passava de 90 s. Na view de união `CCS_VW_ESTAT_SETOR_OPER`, o filtro do grupo (`MAQ NOT IN (CCS_TB_INJ_GRUPO)`) fazia o Oracle desmontar a `CCS_VW_ESTAT_INJ_OPER` (sobre a pesada `CCS_VW_PCP_OPERACAO_CICLO`) e trocar o plano, com sessões presas em "latch: cache buffers chains". O embrulho do molde família na `INJ_OPER` agravou.
+      - Correção: grupo por subconsulta escalar; os ramos de injeção montam a `INJ_OPER` antes (`NO_MERGE`); o fator do molde família virou junção externa simples.
+      - Resultado: a lista da injeção leva 3,5 s, estável; todas as procedures ficaram entre 4 e 21 s (antes: Por ordem > 90 s).
+    - **Injeção: molde família e ritmo pela capacidade** (02/12, banco; decisões do usuário após o atingimento da Injeção FB de 192%):
+      - Molde família = ordens de produtos diferentes apontadas na mesma injetora com até 3 min de diferença e ciclos parecidos, com o par repetido pelo menos 2 vezes. Elas contam os ciclos da máquina uma vez: realizado ÷ N por apontamento e necessário/saldo ÷ N por operação.
+      - Tabelas `CCS_TB_INJ_APT_FAMILIA`/`CCS_TB_INJ_OPER_FAMILIA`, procedure `CCS_P_INJ_FAMILIA_ATUALIZA` (no job das metas a cada 5 min; 05h00 relê 30 dias).
+      - Views `CCS_VW_META_APT`, `CCS_VW_ESTAT_INJ_APT` e `CCS_VW_ESTAT_INJ_OPER` alteradas, e também o pacote `CCS_PCK_ESTAT_SETOR`: as N ordens dividem o ritmo da cota; o fim planejado segue a necessidade original.
+      - Injetora com menos de 5 dias trabalhados em 30: ritmo da cota = capacidade cadastrada (padrão 1.200). A coluna "Média 30d" continua mostrando a média real.
+      - 02/12: Injeção FB de 192,6% para 153,8%. Inj. 05: 2.851 → 1.425 ciclos; fila 7.449 → 3.725; gargalo 16,9 → 8,4 dias. Inj. 02: cota 271 → 775.
+    - **Estatísticas por Setor, gráfico** (02/12): colunas mais largas (92% do espaço do dia, sem limite de pixels); números maiores e dentro da coluna, brancos no azul escuro, no verde e no vermelho e azul-marinho no azul claro; sem o rótulo "inteligente" (jogava o número para fora com seta). Pedaço menor que 10% da maior coluna fica sem número (o valor continua no tooltip).
+    - **Ajuda "?" em todas as telas** (02/12): botão redondo azul que abre "como usar esta tela" (`src/Model/Ajuda.cs`, textos em `src/Model/AjudaTextos.cs`, 18 telas).
+      - Janela principal: item "Ajuda desta tela" no canto direito do menu, que abre a ajuda da aba aberta (Apontamento, Ordens Apontadas; na Estatísticas por Setor, a do setor).
+      - Janelas: Apontar quantidade, Apontar início/fim, Código de barras, Ordem com quantidade, Aviso de refugo, Desfazer, Operador (encerrar), Etiqueta, Nova ordem, Pesquisar (no rodapé), Foto, Relatório, Terceiros / Fechamento (fim dos filtros), Meta MMD e Metas da Injeção (ao lado do Tela cheia).
+    - **Menu:** traz só **Meta MMD** (Montagem, Metalização e Desgalho; antes "Metas de Produção") e **Metas da Injeção**, cada uma em janela própria. "Relatórios" saiu e a aba "Metas de Produção" virou item do Menu.
+    - **Meta da injeção por injetora, por dia** (`CCS_TB_META_INJ_DIA`):
+      - **Regra:** meta inicial = programação do PCP (Sequenciamento), ordens de cada injetora na ordem Data PCP > Prior. Seq. > ordem, até a **capacidade** da injetora (campo "Capacidade (ciclos/dia)" do CT, form 901039; vazio = **1.200**). O excedente acumula no dia seguinte da mesma injetora até caber.
+      - **Recálculo:** o job recalcula a cada 30 min os próximos dias. A meta de hoje fica congelada na 1ª geração do dia (05h); meta alterada à mão não muda.
+      - **Injeção FB/MB** = soma das injetoras do grupo.
+    - **Mega:** form novo **"Metas da Injeção (por injetora)"** (901271/901272), no lugar de "Metas - padrão por setor" no menu, com a grade dia × injetora: capacidade, programado, meta, origem e observação. "Adicionar" recalcula pela programação; dia encerrado fica travado. O calendário diário voltou a ter só Montagem, Metalização e Desgalho.
+    - **App:** em Metas da Injeção, **um relógio por injetora** (meta do dia × injetadas), FB primeiro e depois MB, na ordem do número da injetora. Os textos dizem "Injetadas" em vez de "ciclos". Os relógios gerais FB/MB ficaram menores, com o calendário ao lado.
+  - **App:** o quadro "Últimos dias" virou o **calendário do mês**: % da meta por setor em cada dia; os dias futuros mostram a meta lançada. Clicar no dia abre aquele dia nos relógios, e a observação do dia aparece no topo. Na TV, a tela passa para o dia novo depois da meia-noite.
+
+## v1.1.0 — 01/12/2026 (entregue no pacote da v1.2.0)
+- Aba nova **Estatísticas por Setor**, ao lado de Estatísticas, com sub-abas Injeção | Montagem | Metalização | Expedição. Só a Injeção tem conteúdo; as outras mostram "em desenvolvimento".
+- **Injeção — Programado x Realizado**, por período da Data Prevista PCP:
+  - cartões: Programado, Realizado, Atingimento %, Concluído do programado % (com aderência), Saldo (+ atraso), Média 30 dias × ritmo necessário, Projeção de hoje e Previsão (fica pronto / não fica);
+  - gráfico por dia: programado, realizado e capacidade média;
+  - grades Por dia, Por máquina e Por ordem, com fila da injetora, previsão de término, situação e data de entrega.
+- Banco (objetos novos, só leitura): `MEGA.CCS_PCK_ESTAT_SETOR`, `MEGA.CCS_VW_ESTAT_INJ_APT`, `MEGA.CCS_VW_ESTAT_INJ_OPER`. Fontes em `C:\Claudete\deploys\fbcromo\estat-setor-20261201\`.
+- Realizado separado (01/12): **do dia** (Data PCP = dia do apontamento) x **em andamento** (Data PCP anterior, ainda dentro do fim planejado = Data PCP + injetadas ÷ média da injetora) x **atrasadas** (depois do fim planejado) x adiantadas/sem PCP. O atingimento do dia usa só o do dia; o total fica à parte. View nova `MEGA.CCS_VW_ESTAT_INJ_APT_PCP`.
+- O gráfico acompanha a aba das grades (por dia ou por máquina), com o realizado empilhado ao lado do programado.
+- Na aba Por ordem, as ordens atrasadas (fim planejado vencido) aparecem em vermelho, com coluna Fim planejado.
+- (01/12, tarde) Escolha do usuário: continuação dentro do prazo = realizado do programado. Cartões: Programado | Realizado do programado | Não programado (atrasado + sem PCP/adiantado) | Total apontado. Gráfico por dia = sempre os 7 dias até a data final, com 3 colunas lado a lado (programado, realizado do programado, atrasado); por máquina idem no período.
+- (01/12, tarde) Programado = **cota pelo ritmo da injetora**: cada ordem distribuída da Data PCP ao fim planejado na média diária da injetora; programado do dia = novas + continuação. Concluído/aderência seguem sobre o necessário das ordens novas do período. Função nova F_SOMA_PESO.
+- Botão de ajuda "?" ao lado de "Atualizado às": abre a janela "como ler esta tela" (unidade, filtro, cartões, conceitos, gráfico e grades). O rodapé de texto saiu.
+- Cartões na ordem pedida: Programado, Realizado, Atrasados, Total apontado, Atingimento, Média 30 dias, Projeção de hoje, Sem programação (ciclos de ordens firmes sem Data PCP) e Total de ciclos (carteira programada + sem programação). Concluído, Saldo e Previsão saíram dos cartões e ficam nas grades.
+- **Todas as grades do app** com células e títulos centralizados (classe GradeCentralizada, aplicada em frmPrincipal, frmApontaOrdem, frmBusca, frmListagem, frmDesfazerApontamento e frmTerceiros, inclusive nas grades criadas depois).
+- Cartão "Total de ciclos" = banco de ciclos no representativo da injeção (CT 10101), sem programação.
+- Cartão "Carteira programada" (no lugar de "Sem programação", que repetia o representativo): ciclos em aberto nas ordens já programadas nas injetoras, com operações, injetoras e o que nunca foi iniciado.
+- Cartões 8 e 9 refeitos: **Carteira de ciclos** (programada nas injetoras + representativo 10101, num cartão só) e **Dias de carteira** (carteira ÷ média 30 dias = dias de trabalho do setor, com data pelo calendário) e o gargalo (injetora com mais dias de fila = saldo nela ÷ média dela). Em 01/12: 169.535 ciclos, 15,4 dias (até 21/12); gargalo Injetora 202 com 25,2 dias (até 04/01).
+- **Sub-aba Montagem** (01/12/2026): mesma tela da Injeção (classe SetorPainel: cada setor é uma instância; procedures `P_GET_MON_*`).
+  - Apontamentos só dos CTs MONTAGEM (1020101) e MONTAGEM REPRESENTATIVO (10201).
+  - Unidade = ciclos (peças ÷ peças por ciclo da op. 103); média, pesos dos dias e perfil por hora calculados para o próprio setor.
+  - A Data PCP ignora a reprogramação automática da fila (`REPROG_FILA`): a sobra conta como atrasada, como no KPI da fila.
+  - Banco: `CCS_PCK_ESTAT_SETOR` generalizado por setor (`P_SETOR_*`, funções de calendário com pSETOR) e views `CCS_VW_ESTAT_MON_APT`/`_MON_OPER` + `CCS_VW_ESTAT_SETOR_APT`/`_SETOR_OPER`. A Injeção dá os mesmos números de antes.
+  - Por ordem: a data de entrega passou a ser calculada uma vez por ordem (Montagem: de mais de 90 s para 4 s).
+- **Sub-aba Metalização** (01/12/2026), com as decisões do usuário:
+  - "programado" = **liberação pela montagem** (dia em que a montagem da ordem terminou), porque a metalização não tem Data PCP. O filtro passa a se chamar "Liberação de / até".
+  - Realizado = **metalização** (op. 107, CT 10203) em ciclos.
+  - A grade/gráfico "Por máquina" vira **"Por etapa"**: verniz base, metalização, verniz top, desmontagem, desgalho e pintura, em peças, com apontado, média de 30 dias e o que está **aguardando cada etapa**.
+  - "Carteira de ciclos" = liberada + em montagem.
+  - Banco: `P_GET_MET_*` (+ `P_GET_MET_ETAPAS`), views `CCS_VW_ESTAT_MET_APT` / `_MET_OPER` (`05_views_metalizacao.sql`).
+- **Sub-aba Expedição** (01/12/2026), v2 pedida pelo usuário: **sem valores**. Indicador: **o que foi pesado na expedição (virou produto acabado) já foi faturado?**, por item acabado.
+  - Pesado = PESAGEM - EXPEDIÇÃO (op. 205, CT 20202) da ordem do item acabado. No conjunto conta só a pesagem do conjunto, não a dos semis.
+  - Faturado = notas da filial 900 ligadas ao item do pedido.
+  - **Fila por item:** o faturado quita as pesagens mais antigas primeiro. Cada pesagem fica dividida em faturado, aguardando e sobra do pedido (que vai para o estoque).
+  - Filtro "Pesagem de / até".
+  - Cartões: Pesado, Faturado do pesado, **% Faturado (barra)**, Aguardando faturar, Sem pedido, Faturado no período, Média 30 dias, Pronto a faturar (hoje) e Parado +3 dias.
+  - Gráfico por dia da pesagem: pesado × faturado × aguardando. Grades Por dia / **Por item** (barra de % e "parado" em vermelho) / Por ordem.
+  - Banco: `P_GET_EXP_RESUMO/DIAS/ITENS/ORDENS` e views `CCS_VW_ESTAT_EXP_PES` (07) e `CCS_VW_ESTAT_EXP_FAT` (06). A v1 (por pedido, com R$) foi removida.
+- **Desempenho (02/12/2026, pedido do usuário):**
+  - As estatísticas carregam **em segundo plano** (async): Desempenho, Paradas (2 consultas em paralelo), Acompanhamento Produção e as 4 abas de Estatísticas por Setor. Enquanto carregam, a janela continua respondendo e mostra "Carregando...", e o botão Atualizar fica desligado (evita clique duplo).
+  - **Grades de Estatísticas por Setor:** a montagem levava ~18 s na thread da tela (o ajuste automático de largura recalculava todas as colunas a cada alteração de coluna). Agora o ajuste é feito uma vez só, em ~0,1 s.
+  - Na formatação das grades, a fonte em negrito passou a ser reaproveitada (antes era criada uma por célula).
+  - Medido: depois de clicar na aba, a janela ficava ~17 s sem responder; agora a maior espera é de 0,27 s.
+- Grade Por dia e gráfico = histórico dos últimos 7 dias COM MOVIMENTO (programado ou apontado) até a data final; domingo, feriado e dia parado não aparecem. Período maior que isso mostra o período inteiro na grade.
+- Gráfico refeito: cores por classe, legenda na ordem, eixo sem rótulos duplicados, dica com valor, barra com largura máxima.
+- Repete a chamada uma vez se o pacote tiver sido recompilado (ORA-04068).
+- Versão no título da janela.
+
+## v1.0.0 — 30/11/2026 (base = pacote `FB_Cromo_Apontamento_Install_20261130_Terceiros`)
+Tudo o que entrou depois do commit de 16/09 (refugo por operação):
+- painel Acompanhamento Produção (Estatísticas);
+- etiqueta EPL/ZPL e etiqueta simplificada (Ref. Ordem / Ref. Acabado);
+- OP com quantidade digitada; Ordem de Produção via ADO.NET (sem cliente Oracle);
+- aviso de refugo, desfazer apontamento e saldo disponível;
+- Terceiros / Fechamento: bancas, acabamento Resina/Strass, retorno por banca.

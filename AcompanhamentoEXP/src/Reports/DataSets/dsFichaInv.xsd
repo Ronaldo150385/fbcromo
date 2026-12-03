@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="dsFichaInv" targetNamespace="http://tempuri.org/dsFichaInv.xsd" xmlns:mstns="http://tempuri.org/dsFichaInv.xsd" xmlns="http://tempuri.org/dsFichaInv.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" attributeFormDefault="qualified" elementFormDefault="qualified">
+  <xs:annotation>
+    <xs:appinfo source="urn:schemas-microsoft-com:xml-msdatasource">
+      <DataSource DefaultConnectionIndex="0" FunctionsComponentName="QueriesTableAdapter" Modifier="AutoLayout, AnsiClass, Class, Public" SchemaSerializationMode="IncludeSchema" xmlns="urn:schemas-microsoft-com:xml-msdatasource">
+        <Connections />
+        <Tables />
+        <Sources />
+      </DataSource>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:element name="dsFichaInv" msdata:IsDataSet="true" msdata:UseCurrentLocale="true" msprop:EnableTableAdapterManager="true" msprop:Generator_DataSetName="dsFichaInv" msprop:Generator_UserDSName="dsFichaInv">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="FICHA_INV" msprop:Generator_TableClassName="FICHA_INVDataTable" msprop:Generator_TableVarName="tableFICHA_INV" msprop:Generator_TablePropName="FICHA_INV" msprop:Generator_RowDeletingName="FICHA_INVRowDeleting" msprop:Generator_RowChangingName="FICHA_INVRowChanging" msprop:Generator_RowEvHandlerName="FICHA_INVRowChangeEventHandler" msprop:Generator_RowDeletedName="FICHA_INVRowDeleted" msprop:Generator_UserTableName="FICHA_INV" msprop:Generator_RowChangedName="FICHA_INVRowChanged" msprop:Generator_RowEvArgName="FICHA_INVRowChangeEvent" msprop:Generator_RowClassName="FICHA_INVRow">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="PRO_IN_CODIGO" msprop:Generator_ColumnVarNameInTable="columnPRO_IN_CODIGO" msprop:Generator_ColumnPropNameInRow="PRO_IN_CODIGO" msprop:Generator_ColumnPropNameInTable="PRO_IN_CODIGOColumn" msprop:Generator_UserColumnName="PRO_IN_CODIGO" type="xs:int" minOccurs="0" />
+              <xs:element name="PRO_ST_ALTERNATIVO" msprop:Generator_ColumnVarNameInTable="columnPRO_ST_ALTERNATIVO" msprop:Generator_ColumnPropNameInRow="PRO_ST_ALTERNATIVO" msprop:Generator_ColumnPropNameInTable="PRO_ST_ALTERNATIVOColumn" msprop:Generator_UserColumnName="PRO_ST_ALTERNATIVO" type="xs:string" minOccurs="0" />
+              <xs:element name="SALDO" msprop:Generator_ColumnVarNameInTable="columnSALDO" msprop:Generator_ColumnPropNameInRow="SALDO" msprop:Generator_ColumnPropNameInTable="SALDOColumn" msprop:Generator_UserColumnName="SALDO" type="xs:decimal" minOccurs="0" />
+              <xs:element name="PRO_ST_DESCRICAO" msprop:Generator_ColumnVarNameInTable="columnPRO_ST_DESCRICAO" msprop:Generator_ColumnPropNameInRow="PRO_ST_DESCRICAO" msprop:Generator_ColumnPropNameInTable="PRO_ST_DESCRICAOColumn" msprop:Generator_UserColumnName="PRO_ST_DESCRICAO" type="xs:string" minOccurs="0" />
+              <xs:element name="ALM_IN_CODIGO" msprop:Generator_ColumnVarNameInTable="columnALM_IN_CODIGO" msprop:Generator_ColumnPropNameInRow="ALM_IN_CODIGO" msprop:Generator_ColumnPropNameInTable="ALM_IN_CODIGOColumn" msprop:Generator_UserColumnName="ALM_IN_CODIGO" type="xs:int" minOccurs="0" />
+              <xs:element name="ALM_ST_ALMOXAR" msprop:Generator_ColumnVarNameInTable="columnALM_ST_ALMOXAR" msprop:Generator_ColumnPropNameInRow="ALM_ST_ALMOXAR" msprop:Generator_ColumnPropNameInTable="ALM_ST_ALMOXARColumn" msprop:Generator_UserColumnName="ALM_ST_ALMOXAR" type="xs:string" minOccurs="0" />
+              <xs:element name="LOC_IN_CODIGO" msdata:Caption="System.Int32" msprop:Generator_ColumnVarNameInTable="columnLOC_IN_CODIGO" msprop:Generator_ColumnPropNameInRow="LOC_IN_CODIGO" msprop:Generator_ColumnPropNameInTable="LOC_IN_CODIGOColumn" msprop:Generator_UserColumnName="LOC_IN_CODIGO" type="xs:string" minOccurs="0" />
+              <xs:element name="LOC_ST_NOME" msprop:Generator_ColumnVarNameInTable="columnLOC_ST_NOME" msprop:Generator_ColumnPropNameInRow="LOC_ST_NOME" msprop:Generator_ColumnPropNameInTable="LOC_ST_NOMEColumn" msprop:Generator_UserColumnName="LOC_ST_NOME" type="xs:string" minOccurs="0" />
+              <xs:element name="LINHA" msprop:Generator_ColumnVarNameInTable="columnLINHA" msprop:Generator_ColumnPropNameInRow="LINHA" msprop:Generator_ColumnPropNameInTable="LINHAColumn" msprop:Generator_UserColumnName="LINHA" type="xs:int" minOccurs="0" />
+              <xs:element name="USUARIO" msprop:Generator_ColumnVarNameInTable="columnUSUARIO" msprop:Generator_ColumnPropNameInRow="USUARIO" msprop:Generator_ColumnPropNameInTable="USUARIOColumn" msprop:Generator_UserColumnName="USUARIO" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

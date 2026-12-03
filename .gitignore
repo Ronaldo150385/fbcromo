@@ -1,0 +1,30 @@
+# [2026-12-03 - RONALDO FAJAN] FB Cromo - App de Apontamento
+
+# --- segredo: usuario/senha do banco (modelo em Conexao.Segredo.cs.exemplo) ---
+**/Conexao.Segredo.cs
+**/.env
+**/.env.*
+**/*.pfx
+**/*-ALEXANDRE.*
+
+# --- saida de build .NET / Visual Studio ---
+**/[Bb]in/
+**/[Oo]bj/
+**/.vs/
+**/packages/
+**/*.user
+**/*.suo
+**/*.cache
+
+# --- binarios e instaladores (o pacote vai como Release no GitHub) ---
+**/*.pdb
+**/*.exe
+**/*.msi
+**/*.zip
+
+# --- teste local com credenciais ---
+**/oracle/ConsoleTest/
+
+# --- sistema operacional ---
+**/Thumbs.db
+**/desktop.ini
